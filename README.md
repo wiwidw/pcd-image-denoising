@@ -130,7 +130,7 @@ pcd-image-denoising/
 
 This project was developed by:
 
-| Name | Student ID | Class |
+| Name | NIM | Class |
 |---|---|---|
 | [Azzaral Aswad Asshiddiqy](https://github.com/C371) | L0124090 | C |
 | [Nehemia Karunia Dewa Ndaru](https://github.com/username) | L0124114 | C |
