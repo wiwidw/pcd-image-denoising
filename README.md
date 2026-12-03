@@ -141,9 +141,7 @@ This project was developed by:
 
 **Pengolahan Citra Digital (PCD)**
 
-Program Studi Informatika
-Fakultas Teknologi Informasi dan Sains Data
-Universitas Sebelas Maret
+Program Studi Informatika | Fakultas Teknologi Informasi dan Sains Data | Universitas Sebelas Maret
 
 Tahun 2026
 
