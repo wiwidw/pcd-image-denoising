@@ -1,4 +1,5 @@
 import argparse
+import time
 from pathlib import Path
 
 import numpy as np
@@ -53,9 +54,17 @@ def main():
         parser.error(f"Ukuran {file_noisy.name} berbeda dari {sumber.name}")
 
     print(f"Input: {sumber.name} | Noisy: {file_noisy.name}")
+
+    mulai = time.perf_counter()
     hasil = psmf(noisy)
+    selesai = time.perf_counter()
+
+    waktu_komputasi = selesai - mulai
+
     tampilkan_metrik("Sebelum PSMF", asli, noisy)
     tampilkan_metrik("Sesudah PSMF", asli, hasil)
+
+    print(f"Waktu komputasi PSMF: {waktu_komputasi:.4f} detik")
 
     tujuan = ROOT / "results" / "images" / f"psmf_{nama}"
     tujuan.parent.mkdir(parents=True, exist_ok=True)
