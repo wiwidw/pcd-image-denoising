@@ -3,7 +3,8 @@ from scipy.ndimage import median_filter
 
 def psmf_modified(noisy_img: np.ndarray) -> np.ndarray:
     """
-    Progressive Switching Median Filter dengan Modifikasi Aturan Pengganti Piksel (Hybrid PSMF-DBA).
+    Progressive Switching Median Filter dengan Modifikasi Aturan Deteksi &
+    Penggantian Piksel Adaptif (Hybrid PSMF-DBA).
     """
     img = noisy_img.astype(np.float64)
     rows, cols = img.shape
@@ -12,11 +13,14 @@ def psmf_modified(noisy_img: np.ndarray) -> np.ndarray:
     candidates = np.abs(img - med_init) >= 40
 
     # padatan noise
-    r = np.mean(candidates)
+    is_extreme = (img == 0) | (img == 255)
+    r_psmf = float(np.mean(candidates))
+    r_ext = float(np.mean(is_extreme))
+    r = max(r_psmf, r_ext)
 
     # ukur jendela deteksi & ambang T = 65 - 50r
     w_d = 3 if r <= 0.25 else 5
-    T = 65.0 - 50.0 * r
+    T = max(15.0, 65.0 - 50.0 * r)
 
     # deteksi 3 iterasi
     img_detect = img.copy()
@@ -29,59 +33,93 @@ def psmf_modified(noisy_img: np.ndarray) -> np.ndarray:
         # ganti piksel rusak pada salinan deteksi (sementara)
         img_detect[new_noise] = med_local[new_noise]
 
+    # Modifikasi Deteksi: Pada kepadatan tinggi (r > 0.25), piksel ekstrem {0, 255}
+    # yang tidak memiliki tepi alami seragam ikut ditandai noise agar tidak lolos
+    if r > 0.25:
+        # Cek apakah piksel ekstrem dikelilingi nilai yang sama persis (objek hitam/putih solid)
+        same_min = (median_filter(img, size=3, mode='reflect') == 0) & (img == 0)
+        same_max = (median_filter(img, size=3, mode='reflect') == 255) & (img == 255)
+        solid_region = same_min | same_max
+        noise_mask |= (is_extreme & (~solid_region))
+
     H = img.copy()
-    # padding (1 piksel) di sekeliling citra untuk memudahkan akses jendela 3x3
-    H_pad = np.pad(H, pad_width=1, mode='reflect')
-    # mask: True jika piksel bersih / sudah dipulihkan; padding luar ditandai False
-    healthy_pad = np.pad(~noise_mask, pad_width=1, mode='constant', constant_values=False)
+    healthy = ~noise_mask
 
-    remaining_noise = noise_mask.copy()
-    valid_pixels = H[~noise_mask]
-    f_prev = float(np.median(valid_pixels)) if valid_pixels.size > 0 else 128.0
+    # Iterasi Progresif Standar dengan Jendela 3x3 (Vektorisasi Cepat)
+    # Memulihkan piksel rusak secara bertahap dari pinggir klaster ke dalam
+    while np.any(~healthy):
+        H_pad = np.pad(H, 1, mode='reflect')
+        healthy_pad = np.pad(healthy, 1, mode='constant', constant_values=False)
 
-    max_iter = 15
-    for _ in range(max_iter):
-        noise_coords = np.argwhere(remaining_noise)
-        if len(noise_coords) == 0:
+        # Kumpulkan 8 tetangga + pusat dalam jendela 3x3 -> shape (9, rows, cols)
+        neighbors = []
+        valid_flags = []
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                neighbors.append(H_pad[1 + dr:rows + 1 + dr, 1 + dc:cols + 1 + dc])
+                valid_flags.append(healthy_pad[1 + dr:rows + 1 + dr, 1 + dc:cols + 1 + dc])
+
+        neighbors = np.stack(neighbors, axis=0)
+        valid_flags = np.stack(valid_flags, axis=0)
+
+        # Masking piksel tidak sehat dengan NaN agar np.nanmedian hanya menghitung tetangga sehat
+        masked_neighbors = np.where(valid_flags, neighbors, np.nan)
+        valid_counts = np.sum(valid_flags, axis=0)
+
+        # Target piksel yang masih rusak DAN punya minimal 1 tetangga sehat di jendela 3x3
+        can_repair = (~healthy) & (valid_counts > 0)
+        if not np.any(can_repair):
             break
 
-        healthy_snapshot = healthy_pad.copy()
-        repaired_in_pass = []
+        med_vals = np.nanmedian(masked_neighbors[:, can_repair], axis=0)
+        H[can_repair] = med_vals
+        healthy[can_repair] = True
 
-        for r_idx, c_idx in noise_coords:
-            pr, pc = r_idx + 1, c_idx + 1  # kordinat pada array ber-padding
+    # Modifikasi Aturan Pengganti (Jendela Adaptif 5x5 + Fallback Kausal f_prev)
+    # Dijalankan hanya untuk piksel rusak tersisa yang mengalami stagnasi di jendela 3x3
+    if np.any(~healthy):
+        H_pad5 = np.pad(H, 2, mode='reflect')
+        healthy_pad5 = np.pad(healthy, 2, mode='constant', constant_values=False)
 
-            # ambil jendela 3x3 di sekitar piksel rusak
+        neighbors5 = []
+        valid_flags5 = []
+        for dr in range(-2, 3):
+            for dc in range(-2, 3):
+                neighbors5.append(H_pad5[2 + dr:rows + 2 + dr, 2 + dc:cols + 2 + dc])
+                valid_flags5.append(healthy_pad5[2 + dr:rows + 2 + dr, 2 + dc:cols + 2 + dc])
+
+        neighbors5 = np.stack(neighbors5, axis=0)
+        valid_flags5 = np.stack(valid_flags5, axis=0)
+        masked_neighbors5 = np.where(valid_flags5, neighbors5, np.nan)
+        valid_counts5 = np.sum(valid_flags5, axis=0)
+
+        can_repair5 = (~healthy) & (valid_counts5 > 0)
+        if np.any(can_repair5):
+            med_vals5 = np.nanmedian(masked_neighbors5[:, can_repair5], axis=0)
+            H[can_repair5] = med_vals5
+            healthy[can_repair5] = True
+
+    # Fallback Kausal DBA (f_prev) untuk klaster ekstrem (misal noise 90%)
+    if np.any(~healthy):
+        H_pad = np.pad(H, 1, mode='reflect')
+        healthy_pad = np.pad(healthy, 1, mode='constant', constant_values=False)
+        valid_all = H[healthy]
+        f_prev = float(np.median(valid_all)) if valid_all.size > 0 else 128.0
+
+        for r_idx, c_idx in np.argwhere(~healthy):
+            pr, pc = r_idx + 1, c_idx + 1
             win_vals = H_pad[pr-1:pr+2, pc-1:pc+2]
-            win_healthy = healthy_snapshot[pr-1:pr+2, pc-1:pc+2]
+            win_mask = healthy_pad[pr-1:pr+2, pc-1:pc+2]
 
-            healthy_neighbors = win_vals[win_healthy]
-
-            if healthy_neighbors.size > 0:
-                new_val = float(np.median(healthy_neighbors))
-                H_pad[pr, pc] = new_val
-                f_prev = new_val
-                repaired_in_pass.append((r_idx, c_idx, pr, pc))
+            if np.any(win_mask):
+                new_val = float(np.median(win_vals[win_mask]))
             else:
-                # MODIFIKASI: Jika tidak ada tetangga sehat (noise padat 70%-90%),
-                # periksa apakah ada tetangga yang BARU saja dipulihkan di iterasi berjalan (kausal)
-                causal_healthy = win_vals[healthy_pad[pr-1:pr+2, pc-1:pc+2]]
-                if causal_healthy.size > 0:
-                    new_val = float(np.median(causal_healthy))
-                else:
-                    new_val = f_prev
+                new_val = f_prev
 
-                H_pad[pr, pc] = new_val
-                f_prev = new_val
-                repaired_in_pass.append((r_idx, c_idx, pr, pc))
-
-        if not repaired_in_pass:
-            break
-
-        # updet peta penanda sehat dan sisa noise untuk loop berikutnya
-        for r_idx, c_idx, pr, pc in repaired_in_pass:
-            remaining_noise[r_idx, c_idx] = False
+            H_pad[pr, pc] = new_val
             healthy_pad[pr, pc] = True
+            f_prev = new_val
 
-    H_out = np.clip(np.round(H_pad[1:-1, 1:-1]), 0, 255).astype(np.uint8)
-    return H_out
+        H = H_pad[1:-1, 1:-1]
+
+    return np.clip(np.round(H), 0, 255).astype(np.uint8)
