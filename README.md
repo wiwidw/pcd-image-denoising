@@ -98,25 +98,29 @@ Further results and comparisons can be found in the ``results/`` directory.
 ## 📁 Project Structure
 
 ```text
-pcd-image-denoising/
+pcd-image-denoising/ 
 │
 ├── dataset/
-│   ├── original/
-│   └── noisy/
+│   ├── original/                # 5 citra grayscale 512x512
+│   └── noisy/                   # hasil dari noise.py
 │
 ├── src/
-│   ├── median-filter-3x3.py
-│   ├── dba.py
-│   ├── psmf.py
-│   ├── modification.py
-│   └── main.py
+│   ├── noise.py                 # tambah salt-and-pepper (dengan seed)
+│   ├── metrics.py               # MSE, PSNR, SSIM, timer
+│   ├── smf_3x3.py               # Metode 0 (M0)
+│   ├── dba.py                   # Metode 1 (M1)
+│   ├── psmf.py                  # Metode 2 (M2)
+│   ├── modification.py          # Metode 3 (M3)
+│   ├── main.py                  # loop semua kondisi, simpan CSV
+│   └── plot.py                  # tabel dan grafik dari CSV
 │
 ├── results/
-│   ├── images/
-│   └── metrics/
+│   ├── images/                  # citra hasil (noise 10%, 30%, 50%, 70%, 90%)
+│   ├── metrics/                 # results.csv
+│   └── figures/                 # grafik PSNR, grafik waktu, perbandingan visual
 │
 ├── notebooks/
-│   └── experiments.ipynb
+│   └── experiments.ipynb        # uji coba dan validasi tiap metode
 │
 ├── README.md
 ├── requirements.txt
