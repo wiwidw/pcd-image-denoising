@@ -1,0 +1,6 @@
+﻿metode,noise_persen,jumlah_percobaan,rata_psnr_sebelum,rata_ssim_sebelum,rata_psnr_sesudah,rata_ssim_sesudah
+PSMF,10,15,14.9,0.2524,31.25,0.9173
+PSMF,30,15,10.12,0.0905,26.91,0.8147
+PSMF,50,15,7.91,0.0452,24.71,0.7285
+PSMF,70,15,6.45,0.0222,18.13,0.5442
+PSMF,90,15,5.35,0.0082,7.23,0.0454
