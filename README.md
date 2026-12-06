@@ -31,7 +31,7 @@ Repositori ini berisi implementasi kode, dataset uji, skrip evaluasi metrik, vis
 
 ## Struktur Repositori
 
-pcd-image-denoising/
+```pcd-image-denoising/
 ├── dataset/
 │   ├── original/               # 5 citra referensi grayscale 512×512 (8, 12, 24, 31, 48.gif)
 │   └── noisy/                  # 75 citra terkontaminasi salt-and-pepper noise (10%–90%, seed 42–44)
@@ -56,7 +56,7 @@ pcd-image-denoising/
 ├── perbandingan_visual.py      # Skrip pembuatan gambar perbandingan visual side-by-side
 ├── ukur_waktu.py               # Skrip pengukuran waktu komputasi seragam
 └── README.md
-
+```
 ---
 
 ## Konfigurasi & Lingkungan Pengujian
