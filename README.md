@@ -1,166 +1,82 @@
-# PCD Image Denoising
+# Comparative Analysis of Median Filter, Decision-Based Algorithm, and Progressive Switching Median Filter for Images Contaminated with High-Density Impulsive Noise, Incorporating Modified Pixel-Replacement Rules
 
-An image denoising project developed as the final project for the **Pengolahan Citra Digital (PCD)** course. 
-
-This project focuses on reducing noise from digital images while preserving important image details and visual quality.
+Repositori ini berisi implementasi kode, dataset uji, skrip evaluasi metrik, visualisasi perbandingan, dan rekapitulasi hasil eksperimen untuk penelitian *image denoising* dalam mereduksi *salt-and-pepper noise* (impulse noise) berkepadatan tinggi pada citra *grayscale* 8-bit[cite: 13, 14].
 
 ---
 
-## 📌 Overview
-
-Image noise is unwanted variation in image intensity or color that can occur during image acquisition, transmission, or processing. 
-
-In this project, we explore image denoising techniques to reduce noise while maintaining important details such as edges and textures.
-
----
-
-## 🛠️ Technologies
-
-This project is developed using:
-
-- **Python**
-- **OpenCV**
-- **NumPy**
-- **Matplotlib**
-- **[other libraries if used]**
+## Anggota Kelompok
+**Fakultas Teknologi Informasi dan Sains Data — Universitas Sebelas Maret**
+* **Azzaral Aswad Asshiddiqy** (`azzaralaswad@student.uns.ac.id`)
+* **Wiwid Widyaningsih** (`wwdw.05@student.uns.ac.id`)
+* **Rifa Arya Purbadi** (`rifaaryapurbadi@student.uns.ac.id`)
+* **Nehemia Karunia Dewa Ndaru** (`nehemiakarunia@student.uns.ac.id`)
 
 ---
 
-## 🔬 Methods
+## Metode yang Diimplementasikan
 
-The denoising methods implemented in this project include:
-
-### 1. Median Filter 3x3
-
-[Brief explanation of the method.]
-
-### 2. Decision-Based Algoritm (DBA)
-
-[Brief explanation of the method.]
-
-### 3. Progressive Switching Median Filter (PSMF)
-
-[Brief explanation of the method.]
-
-### 4. Modification of ...
-
-[Brief explanation of the method.]
-
-> The methods will be evaluated based on their ability to reduce noise while preserving important image details.
+1. **Standard Median Filter (`SMF` 3×3)** — `src/smf.py`  
+   Filter spasial non-linier *baseline* yang mengganti setiap piksel citra dengan nilai median dari jendela lokal 3×3 tanpa pemilahan piksel bersih maupun rusak[cite: 13, 14].
+2. **Decision-Based Algorithm (`DBA`)** — `src/dba.py`  
+   Filter berbasis keputusan (*Srinivasan & Ebenezer, 2007*) yang mempertahankan piksel normal ($0 < g(x,y) < 255$) dan hanya memulihkan piksel ekstrem ($\{0, 255\}$) menggunakan median jendela 3×3 atau nilai piksel terproses sebelumnya ($f_{\text{prev}}$)[cite: 13, 14].
+3. **Progressive Switching Median Filter (`PSMF`)** — `src/psmf.py`  
+   Filter iteratif (*Wang & Zhang, 1999*) dengan skema *switching* berbasis estimasi kepadatan noise ($r$), ambang adaptif $T = 65 - 50r$, deteksi tiga putaran, dan pemulihan bertahap menggunakan tetangga sehat[cite: 13, 14].
+4. **Modified PSMF (`Hybrid PSMF-DBA`)** — `src/psmf_modified.py`  
+   Metode usulan yang mengintegrasikan:
+   * **Impulse-Aware Detection:** Memperhitungkan proporsi intensitas ekstrem $\{0, 255\}$ ($r = \max(r_{\text{PSMF}}, r_{\text{ext}})$) serta menandai piksel ekstrem di luar area homogen solid saat $r > 0{,}25$.
+   * **Pemulihan Progresif Multijendela ($3\times 3 \rightarrow 5\times 5 \rightarrow 7\times 7$):** Mengatasi stagnasi klaster noise padat dengan memperluas jendela pencarian tetangga sehat secara bertahap[cite: 14].
+   * **Fallback Kausal Berbasis DBA:** Memulihkan piksel rusak terisolasi menggunakan rata-rata tetangga terproses atau propagasi $f_{\text{prev}}$[cite: 14].
 
 ---
 
-## 🖼️ Dataset
-
-The dataset used in this project consists of:
-
-- **Dataset:** [Dataset name]
-- **Source:** [Dataset source]
-- **Number of images:** [Number]
-- **Image format:** [JPG / PNG / etc.]
-- **Image resolution:** [Resolution, if applicable]
-
-The images are processed with salt and paper noise for the denoising experiments.
-
-## 📊 Evaluation
-
-The performance of the denoising methods is evaluated using image quality metrics such as:
-
-- **PSNR (Peak Signal-to-Noise Ratio)**
-- **SSIM (Structural Similarity Index Measure)**
-
-The results of each method are compared based on the obtained image quality metrics.
-
----
-
-## 📷 Results
-
-### Original Image
-
-[Insert original image here]
-
-### Noisy Image
-
-[Insert noisy image here]
-
-### Denoised Image
-
-[Insert denoised image here]
-
-### Comparison
-
-[Insert comparison image / visualization here]
-
-Further results and comparisons can be found in the ``results/`` directory.
-
----
-
-## 📁 Project Structure
+## Struktur Repositori
 
 ```text
-pcd-image-denoising/ 
-│
+pcd-image-denoising/
 ├── dataset/
-│   ├── original/                # 5 citra grayscale 512x512
-│   └── noisy/                   # hasil dari noise.py
-│
+│   ├── original/               # 5 citra referensi grayscale 512×512 (8, 12, 24, 31, 48.gif)
+│   └── noisy/                  # 75 citra terkontaminasi salt-and-pepper noise (10%–90%, seed 42–44)
 ├── src/
-│   ├── noise.py                 # tambah salt-and-pepper (dengan seed)
-│   ├── metrics.py               # MSE, PSNR, SSIM, timer
-│   ├── smf_3x3.py               # Metode 0 (M0)
-│   ├── dba.py                   # Metode 1 (M1)
-│   ├── psmf.py                  # Metode 2 (M2)
-│   ├── modification.py          # Metode 3 (M3)
-│   ├── main.py                  # loop semua kondisi, simpan CSV
-│   └── plot.py                  # tabel dan grafik dari CSV
-│
+│   ├── smf.py                  # Implementasi Standard Median Filter 3×3
+│   ├── dba.py                  # Implementasi Decision-Based Algorithm
+│   ├── psmf.py                 # Implementasi Progressive Switching Median Filter
+│   ├── psmf_modified.py        # Implementasi Modified PSMF (Hybrid PSMF-DBA)
+│   └── metrics.py              # Modul perhitungan MSE, PSNR, dan SSIM
 ├── results/
-│   ├── images/                  # citra hasil (noise 10%, 30%, 50%, 70%, 90%)
-│   ├── metrics/                 # results.csv
-│   └── figures/                 # grafik PSNR, grafik waktu, perbandingan visual
-│
-├── notebooks/
-│   └── experiments.ipynb        # uji coba dan validasi tiap metode
-│
-├── README.md
-├── requirements.txt
-└── .gitignore
-```
+│   ├── smf/                    # 75 citra hasil restorasi SMF
+│   ├── dba/                    # 75 citra hasil restorasi DBA
+│   ├── images/                 # 75 citra hasil restorasi PSMF standar
+│   ├── psmf_modified/          # 75 citra hasil restorasi Modified PSMF
+│   ├── figures/                # Gambar perbandingan visual per citra uji (perbandingan_visual_*.png)
+│   └── metrics/                # Rekapitulasi metrik dalam format CSV (hasil_semua.csv, rata_rata.csv)
+├── uji_smf.py                  # Skrip pengujian SMF
+├── uji_dba.py                  # Skrip pengujian DBA
+├── uji_psmf.py                 # Skrip pengujian PSMF standar
+├── uji_psmf_modified.py        # Skrip pengujian batch Modified PSMF
+├── uji_metrics.py              # Skrip evaluasi MSE, PSNR, dan SSIM untuk seluruh metode
+├── perbandingan_visual.py      # Skrip pembuatan gambar perbandingan visual side-by-side
+├── ukur_waktu.py               # Skrip pengukuran waktu komputasi seragam
+└── README.md
+```[cite: 13]
 
 ---
 
+## Konfigurasi & Lingkungan Pengujian
 
-## 👥 Team
-
-This project was developed by:
-
-| Name | NIM | Class |
-|---|---|---|
-| [Azzaral Aswad Asshiddiqy](https://github.com/C371) | L0124090 | C |
-| [Nehemia Karunia Dewa Ndaru](https://github.com/username) | L0124114 | C |
-| [Rifa Arya Purbadi](https://github.com/rifaaryapurbadi) | L0124118 | C |
-| [Wiwid Widyaningsih](https://github.com/wiwidw) | L0124123 | C |
-
-### Course
-
-**Pengolahan Citra Digital (PCD)**
-
-Program Studi Informatika | Fakultas Teknologi Informasi dan Sains Data | Universitas Sebelas Maret
-
-Tahun 2026
+* **Dataset Uji:** 5 citra standar *grayscale* 8-bit ukuran $512 \times 512$ piksel (`8.gif`, `12.gif`, `24.gif`, `31.gif`, `48.gif`) dari *University of Granada CVG*[cite: 14].
+* **Skenario Pengujian:** 5 tingkat kepadatan *salt-and-pepper noise* (`10%`, `30%`, `50%`, `70%`, `90%`) $\times$ 3 *random seed* (`42`, `43`, `44`) = **75 citra uji per metode** (300 percobaan restorasi total)[cite: 14].
+* **Spesifikasi Perangkat Pengujian Resmi:** Apple MacBook Air (Apple M1, RAM 8 GB, macOS Sonoma 14.5)[cite: 14].
+* **Dependensi Python (Python 3.14.10):**
+  * `numpy` (2.5.5)
+  * `scipy` (1.18.1)
+  * `scikit-image` (0.26.0)
+  * `pillow` (13.0.0)[cite: 14]
 
 ---
 
-## 📚 References
+## Cara Menjalankan
 
-Selected references used as the main references for this project:
-
-1. [Reference / Paper / Book]
-2. [Reference / Paper / Book]
-3. [Reference / Documentation]
-
----
-
-## 📄 License
-
-This project was developed for educational purposes as part of the final project for the Pengolahan Citra Digital course.
+1. **Kloning repositori dan masuk ke direktori proyek:**
+   ```bash
+   git clone [https://github.com/wiwidw/pcd-image-denoising.git](https://github.com/wiwidw/pcd-image-denoising.git)
+   cd pcd-image-denoising
